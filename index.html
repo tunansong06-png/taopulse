@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TaoPulse — Bittensor Subtensor Diagnostics, dTAO Simulator &amp; MCP Toolkit</title>
+  <meta name="description" content="Zero-dependency Bittensor Finney/Archive/Testnet RPC telemetry, live on-chain dTAO AMM slippage & round-trip spread simulator, subnet pruning monitor, and stdio MCP server." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="badge">τP</div>
+      <div>
+        <div class="brand-name">TaoPulse</div>
+        <div class="brand-sub">Bittensor Subtensor Live Diagnostics, dTAO AMM Simulator &amp; MCP Server</div>
+      </div>
+    </div>
+    <div class="meta-pills">
+      <span id="pill-tao" class="pill">TAO: loading...</span>
+      <span id="pill-lock" class="pill pill-sky">Lock Cost: --</span>
+      <span id="pill-prune" class="pill pill-rose">Next Prune: --</span>
+      <a class="pill pill-link" href="https://github.com/tunansong06-png/taopulse" target="_blank" rel="noopener">GitHub &amp; MCP</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="eyebrow">2026 BITTENSOR GLOBAL HACKATHON · DEVELOPER TOOLS &amp; INFRASTRUCTURE</div>
+      <h1>Live Subtensor RPC telemetry &amp; exact on-chain dTAO execution quotes.</h1>
+      <p class="hero-copy">
+        Directly queries Bittensor Finney Mainnet, Archive, and Testnet Substrate JSON-RPC from your browser — decoding native 48-byte SCALE
+        <code>SwapResult</code> payloads with zero backend and zero API keys. Plug the companion zero-dependency <code>taopulse-mcp.mjs</code>
+        server into Claude Code or Cursor to run automated staking pre-flight checks.
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>1. Multi-Endpoint Subtensor RPC Telemetry</h2>
+          <div class="muted">Live parallel health check across Finney Mainnet, Finney Archive &amp; Testnet</div>
+        </div>
+        <button id="btn-refresh-rpc" class="btn-secondary">Re-Benchmark RPCs</button>
+      </div>
+      <div id="rpc-grid" class="rpc-grid">
+        <div class="muted">Benchmarking Bittensor endpoints...</div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>2. On-Chain dTAO Swap &amp; Slippage Simulator</h2>
+            <div class="muted">Direct <code>swap_simSwapTaoForAlpha</code> + round-trip <code>swap_simSwapAlphaForTao</code></div>
+          </div>
+          <button id="btn-copy-quote" class="btn-secondary">Copy JSON</button>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="in-netuid">Subnet (netuid)</label>
+            <input id="in-netuid" type="number" min="1" max="256" value="64" />
+          </div>
+          <div class="field">
+            <label for="in-tao">Trade Size (TAO)</label>
+            <input id="in-tao" type="number" min="0.5" step="5" value="50" />
+          </div>
+          <div class="field">
+            <label for="in-maxslip">Max Slippage Policy (%)</label>
+            <input id="in-maxslip" type="number" min="0.1" step="0.5" value="2.0" />
+          </div>
+          <button id="btn-sim" class="btn-primary">Simulate &amp; Preflight</button>
+        </div>
+
+        <div class="chips">
+          <span>Quick subnets:</span>
+          <button class="chip" data-sn="1">SN1 Apex</button>
+          <button class="chip" data-sn="4">SN4 Targon</button>
+          <button class="chip" data-sn="8">SN8 Taoshi</button>
+          <button class="chip" data-sn="19">SN19 Nineteen</button>
+          <button class="chip" data-sn="56">SN56 Gradients</button>
+          <button class="chip" data-sn="64">SN64 Chutes</button>
+          <button id="chip-prune" class="chip chip-danger" data-sn="49">Next-to-Prune</button>
+        </div>
+
+        <div id="preflight-banner" class="banner hidden"></div>
+        <div id="quote-kpis" class="kpi-row"></div>
+        <table class="data-table">
+          <thead>
+            <tr><th>TAO Size</th><th>USD Value</th><th>Alpha Out</th><th>Protocol Fee</th><th>Slippage (α)</th><th>Slippage %</th></tr>
+          </thead>
+          <tbody id="curve-tbody">
+            <tr><td colspan="6" class="muted">Querying Finney Mainnet...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>3. Live Multi-Subnet Liquidity Screener</h2>
+            <div class="muted">Parallel Finney quotes ranked by lowest execution slippage at 50 TAO</div>
+          </div>
+          <button id="btn-screen" class="btn-secondary">Refresh Screener</button>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr><th>Subnet</th><th>Alpha Price (TAO)</th><th>Alpha (USD)</th><th>50 TAO Out</th><th>50 TAO Slip %</th><th>Status</th></tr>
+          </thead>
+          <tbody id="screener-tbody">
+            <tr><td colspan="6" class="muted">Scanning subnets in parallel...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>4. Zero-Dependency Stdio MCP Server (<code>taopulse-mcp.mjs</code>)</h2>
+          <div class="muted">5 on-chain Bittensor tools for Claude Code, Cursor &amp; Claude Desktop (Node 20+, 0 npm packages)</div>
+        </div>
+        <button id="btn-copy-mcp" class="btn-secondary">Copy MCP Config</button>
+      </div>
+      <div class="mcp-grid">
+        <pre id="mcp-code" class="code-box">{
+  "mcpServers": {
+    "taopulse": {
+      "command": "node",
+      "args": ["/path/to/taopulse/taopulse-mcp.mjs"]
+    }
+  }
+}</pre>
+        <div class="tool-list">
+          <div class="tool-row"><code>bittensor_rpc_health_benchmark</code><span>Finney Mainnet / Archive / Testnet block, finality lag, peers &amp; latency</span></div>
+          <div class="tool-row"><code>bittensor_network_economics</code><span>Live subnet lock cost (TAO/USD), next-to-prune subnet &amp; TAO spot</span></div>
+          <div class="tool-row"><code>bittensor_subnet_dtao_quote</code><span>Exact on-chain TAO↔Alpha quote, round-trip spread &amp; slippage curve</span></div>
+          <div class="tool-row"><code>bittensor_compare_subnets</code><span>Parallel depth &amp; slippage benchmark across up to 12 subnets</span></div>
+          <div class="tool-row"><code>bittensor_extrinsic_preflight</code><span>Automated PASS/BLOCK safety gate before staking/swapping TAO</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    TaoPulse queries live Bittensor Subtensor public RPCs (<code>entrypoint-finney.opentensor.ai</code>) &amp; CoinGecko TAO/USD. Open-source MIT · Informational developer tooling only.
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
